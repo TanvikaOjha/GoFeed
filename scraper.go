@@ -42,7 +42,36 @@ func startScraping(
 			return
 		}
 		for _, item := range rssFeed.Channel.Item {
-			log.Println("Found post", item.Title, "on feed", feed.Name)
+			description := sql.NullString{
+				if item.Description != "" {
+					description.String: item.Description,
+					description.Valid: true
+				}
+				pubAt, err := time.Parse(time.RFC1123Z, item.PubDate)
+				if err != nil {
+					log.Println("Error parsing pubDate: %v", err)
+					continue
+				}
+	_,err := db.CreatePost(context.Background(), 
+			database.CreatePostParams{
+				ID: uuid.New(),
+				CreatedAt: time.Now().UTC(),
+				UpdatedAt: time.Now().UTC(),
+				Title: item.Title,
+				Description: description,
+				PublishedAt: pubAt,
+				URL: item.Link,
+				FeedID: feed.ID,
+			})
+			if err != nil {
+				if strings.Contains(err.Error(), "duplicate key value violates unique constraint") {
+					log.Printf("Post already exists: %s", item.Link)
+					continue
+				}
+				log.Println("Error creating post: %v", err)
+			}
 		}
+				
+	}
 		log.Printf("Scraped feed %s with %d items", feed.URL, len(rssFeed.Channel.Item))
 	}
