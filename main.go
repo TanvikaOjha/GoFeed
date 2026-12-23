@@ -16,6 +16,12 @@ type apiConfig struct{
 }
 
 func main() {
+
+	feed, err := urlToFeed("https://www.reddit.com/r/golang/.rss")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Feed Title: %s\n", feed.Channel.Title)
 	godotenv.Load()
 
 	portString := os.Getenv("PORT")
@@ -42,6 +48,8 @@ func main() {
 		DB: database.New(conn),
 
 	}
+
+	go startScraping(db, 10, time.Minute)
 	router := chi.NewRouter()
 
 	router.Use(cors.Handler(cors.Options{
